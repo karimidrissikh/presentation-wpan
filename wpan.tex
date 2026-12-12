@@ -1,0 +1,372 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage{tikz}
+\usetikzlibrary{babel,positioning,arrows.meta,fit,backgrounds}
+
+\definecolor{nuit}{HTML}{14213D}
+\definecolor{num}{HTML}{2A6FDB}
+\definecolor{rf}{HTML}{E8702A}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{frametitle}{fg=nuit}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamercolor{structure}{fg=num}
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{footline}{\hfill\tiny\color{nuit!60}\insertframenumber/\inserttotalframenumber\hspace{4mm}\vspace{3mm}}
+
+\tikzset{
+  bloc/.style={draw=#1, fill=#1!10, thick, rounded corners=2pt, align=center,
+               minimum height=11mm, minimum width=21mm, font=\scriptsize},
+  fil/.style={-{Stealth[length=2mm]}, thick, nuit},
+  etiq/.style={font=\tiny, text=nuit!75, align=center}
+}
+
+\tikzset{
+  carte/.style={draw=#1, fill=#1!8, thick, rounded corners=3pt, align=center, text width=58mm, minimum height=27mm, font=\small},
+  c/.style={draw=#1, fill=#1!10, thick, align=center, minimum width=52mm, minimum height=9mm, font=\small},
+  boite/.style={thick, rounded corners=3pt, align=center, font=\small},
+  boite couleur/.style={draw=#1, fill=#1!10}
+}
+
+\newcommand{\vignette}[4]{\tikz[baseline]{%
+  \clip[rounded corners=4pt] (0,0) rectangle (#2,#3);
+  \node[inner sep=0pt] at (#2/2,#3/2) {\includegraphics[#4]{images/#1}};}}
+
+\newcommand{\domaine}[4]{\begin{minipage}[t]{0.235\textwidth}\centering
+  #1\\[2mm]{\small\bfseries #2}\\[1mm]{\scriptsize #3}\\[2mm]{\scriptsize #4}\end{minipage}}
+
+\begin{document}
+
+{\setbeamertemplate{footline}{}
+\begin{frame}[noframenumbering]
+\centering
+{\Huge\bfseries\color{nuit} WPAN}\\[3mm]
+{\large\color{nuit} Wireless Personal Area Network}\\[2mm]
+{\color{num} Bluetooth (802.15.1) et Zigbee (802.15.4)}\\[10mm]
+{\small ANP51 : Électronique RF, Radio logicielle et Antennes \quad CPE Lyon}\\[2mm]
+{\small Karim IDRISSI \quad Robin TORREQUADRA \quad Jean-Marc GAUTIER}\\[1mm]
+{\small Quentin BONNET \quad Leïla NIONGUI}\\[6mm]
+\includegraphics[height=2.4cm]{images/logo_bluetooth.png}\hspace{14mm}%
+\includegraphics[height=2.4cm]{images/logo_zigbee.png}
+\end{frame}}
+
+\begin{frame}{Un WPAN, c'est quoi ?}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\textbf{Un réseau sans fil autour d'une personne ou d'une pièce}
+\begin{itemize}
+  \item portée typique : environ 10 m
+  \item faible puissance, souvent sur pile
+  \item remplace les câbles courts
+  \item norme : famille IEEE 802.15
+\end{itemize}
+\column{0.48\textwidth}
+\centering
+\begin{tikzpicture}
+  \draw[thick, nuit!50, fill=nuit!5] (0,0) circle (30mm);
+  \draw[thick, num!70, fill=num!10] (0,-0.9) circle (19mm);
+  \draw[thick, rf, fill=rf!20] (0,-1.9) circle (8mm);
+  \node[font=\scriptsize, align=center] at (0,-1.9) {WPAN\\$\sim$10 m};
+  \node[font=\scriptsize, align=center] at (0,-0.4) {WLAN (Wi-Fi)\\$\sim$50 m};
+  \node[font=\scriptsize, align=center] at (0,1.9) {WWAN (4G, 5G)\\plusieurs km};
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Où on le rencontre tous les jours}
+\centering
+
+\domaine{\vignette{lampe}{3.3}{3.6}{width=3.3cm}}{Maison connectée}{lampes, volets,\\détecteurs, thermostat}{\textcolor{rf}{\bfseries Zigbee}}\hfill
+\domaine{\vignette{casque}{3.3}{3.6}{height=3.6cm}}{Audio}{casque, enceinte,\\mains libres en voiture}{\textcolor{num}{\bfseries Bluetooth}}\hfill
+\domaine{\vignette{sante}{3.3}{3.6}{height=3.6cm}}{Santé et sport}{montre, ceinture cardio,\\capteur de glycémie}{\textcolor{num}{\bfseries Bluetooth Low Energy}}\hfill
+\domaine{\vignette{compteur}{3.3}{3.6}{height=3.6cm}}{Industrie et bâtiment}{relevé de compteurs,\\éclairage, surveillance}{\textcolor{rf}{\bfseries Zigbee / 802.15.4}}
+\end{frame}
+
+\begin{frame}{Les deux normes dans les couches réseau}
+\centering
+\begin{tikzpicture}
+  \node[font=\bfseries, text=num] at (0,4.0) {Bluetooth};
+  \node[c=num] at (0,3.1) {Profils (audio, clavier, santé)};
+  \node[c=num] at (0,2.1) {L2CAP (paquets, multiplexage)};
+  \node[c=nuit] at (0,1.1) {Liaison (Link Manager, Baseband)};
+  \node[c=rf] at (0,0.1) {Radio (PHY) : GFSK, sauts};
+  \node[font=\bfseries, text=rf] at (6,4.0) {Zigbee};
+  \node[c=num] at (6,3.1) {Application (lampe, capteur)};
+  \node[c=num] at (6,2.1) {Réseau (maillage, routage)};
+  \node[c=nuit] at (6,1.1) {MAC 802.15.4 (CSMA/CA)};
+  \node[c=rf] at (6,0.1) {PHY 802.15.4 : O-QPSK, DSSS};
+\end{tikzpicture}
+
+\vspace{4mm}
+{\footnotesize L'IEEE fixe les couches basses. Les industriels fixent le reste :
+Bluetooth SIG d'un côté, Connectivity Standards Alliance (Zigbee) de l'autre.\\
+La norme IEEE 802.15.1 n'est plus mise à jour : c'est le Bluetooth SIG qui fait évoluer Bluetooth.}
+\end{frame}
+
+\begin{frame}{Cas concret Zigbee : un mouvement allume la lampe}
+\centering
+\begin{tikzpicture}[ph/.style={inner sep=0pt}, leg/.style={font=\scriptsize, align=center}]
+  \node[ph] (cap) at (0,0) {\vignette{detecteur}{2.6}{2.6}{width=2.6cm}};
+  \node[ph] (pri) at (5,0) {\vignette{prise}{2.6}{2.6}{height=2.6cm}};
+  \node[ph] (lam) at (10,0) {\vignette{lampe}{2.6}{2.6}{width=2.6cm}};
+  \node[leg, below=1mm of cap] {\textbf{Détecteur} (sur pile)};
+  \node[leg, below=1mm of pri] {\textbf{Prise connectée} (routeur)};
+  \node[leg, below=1mm of lam] {\textbf{Lampe} (routeur)};
+  \node[draw=nuit, fill=nuit!8, thick, rounded corners=3pt, font=\scriptsize, align=center] (box) at (5,2.2) {Box domotique (coordinateur)};
+  \draw[fil] (cap)--node[above,font=\small]{1} (pri);
+  \draw[fil] (pri)--node[above,font=\small]{2} (lam);
+  \draw[thick, dashed, nuit!50] (pri)--(box);
+  \draw[thick, dashed, nuit!50] (box.east)-|(lam.north);
+\end{tikzpicture}
+
+\vspace{2mm}
+\small
+\begin{itemize}
+  \item Le détecteur dort presque tout le temps, se réveille, envoie quelques octets, se rendort.
+  \item \textbf{Réseau maillé} : la prise relaie le message si la lampe est trop loin.
+  \item Résultat : des années d'autonomie et une portée qui couvre la maison.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Zigbee (802.15.4, 2,4 GHz) : du capteur à l'antenne}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=6mm]
+  % Emission
+  \node[bloc=num] (bits) {Données\\du capteur};
+  \node[bloc=num, right=of bits] (sym) {Bits en\\symboles};
+  \node[bloc=num, right=of sym] (dsss) {Étalement\\DSSS};
+  \node[bloc=num, right=of dsss] (mod) {Modulation\\O-QPSK};
+  \node[bloc=rf, right=of mod] (dac) {CNA +\\filtre};
+  \node[bloc=rf, right=of dac] (mix) {Mélangeur\\I/Q};
+  \node[bloc=rf, right=of mix] (pa) {Ampli de\\puissance};
+  \draw[fil] (bits)--(sym);
+  \draw[fil] (sym)--(dsss);
+  \draw[fil] (dsss)--(mod);
+  \draw[fil] (mod)--(dac);
+  \draw[fil] (dac)--(mix);
+  \draw[fil] (mix)--(pa);
+  \node[etiq, below=1mm of bits] {250 kbit/s};
+  \node[etiq, below=1mm of sym] {4 bits =\\1 symbole};
+  \node[etiq, below=1mm of dsss] {32 chips\\2 Mchip/s};
+  \node[etiq, below=1mm of mod] {voies I et Q};
+
+  % Reception
+  \node[bloc=num, below=26mm of bits] (out) {Données\\reçues};
+  \node[bloc=num] (map) at (sym |- out) {Symboles\\en bits};
+  \node[bloc=num] (des) at (dsss |- out) {Désétalement\\(corrélation)};
+  \node[bloc=num] (demod) at (mod |- out) {Démodulation\\O-QPSK};
+  \node[bloc=rf] (adc) at (dac |- out) {Filtre +\\CAN};
+  \node[bloc=rf] (mixr) at (mix |- out) {Mélangeur\\I/Q};
+  \node[bloc=rf] (lna) at (pa |- out) {LNA\\(faible bruit)};
+  \draw[fil] (lna)--(mixr);
+  \draw[fil] (mixr)--(adc);
+  \draw[fil] (adc)--(demod);
+  \draw[fil] (demod)--(des);
+  \draw[fil] (des)--(map);
+  \draw[fil] (map)--(out);
+
+  % Oscillateur et antennes
+  \node[bloc=rf, minimum height=7mm] (ol) at ([yshift=-17mm]mix) {Oscillateur (PLL)};
+  \node[etiq, right=1mm of ol] {porteuse\\2,4 GHz};
+  \draw[fil] (ol)--(mix);
+  \draw[fil] (ol)--(mixr);
+  \coordinate (atx) at ([xshift=7mm]pa.east);
+  \coordinate (arx) at ([xshift=7mm]lna.east);
+  \draw[thick, nuit] (pa.east)--(atx)--++(0,5mm) coordinate (t)
+      (t)--++(-2.5mm,3.5mm)--++(5mm,0)--cycle;
+  \draw[fil] (arx)--(lna.east);
+  \draw[thick, nuit] (arx)--++(0,5mm) coordinate (r)
+      (r)--++(-2.5mm,3.5mm)--++(5mm,0)--cycle;
+
+  \node[font=\scriptsize\bfseries, text=nuit, anchor=south west] at ([yshift=2mm]bits.north west) {ÉMISSION};
+  \node[font=\scriptsize\bfseries, text=nuit, anchor=north west] at ([yshift=-2mm]out.south west) {RÉCEPTION};
+\end{tikzpicture}}
+
+\vspace{2mm}
+{\scriptsize \textcolor{num}{\rule{2mm}{2mm}} traitement numérique \qquad
+ \textcolor{rf}{\rule{2mm}{2mm}} partie analogique / RF}\\[2mm]
+\vignette{xbee}{3.0}{1.7}{width=3cm}\hspace{3mm}\raisebox{7mm}{\scriptsize\parbox{45mm}{En vrai : un module XBee (Zigbee) et sa carte d'adaptation.}}
+\end{frame}
+
+
+\begin{frame}{Cas concret Bluetooth : la musique vers le casque}
+\centering
+\begin{tikzpicture}[n/.style={boite, minimum width=34mm, minimum height=16mm}]
+  \node[inner sep=0pt] (tel) at (0,0) {\includegraphics[height=2.8cm]{images/iphone.png}};
+  \node[font=\scriptsize, left=2mm of tel, align=right] {\textbf{Téléphone}\\(maître /\\central)};
+  \node[inner sep=0pt] (cas) at (6.95,0) {\vignette{casque}{3.4}{2.6}{width=3.4cm}};
+  \node[font=\scriptsize, right=2mm of cas, align=left] {\textbf{Casque}\\(esclave /\\périphérique)};
+  \draw[fil] ([yshift=2mm]tel.east)--node[above,font=\scriptsize]{audio compressé} ([yshift=2mm]cas.west);
+  \draw[fil] ([yshift=-2mm]cas.west)--node[below,font=\scriptsize]{commandes (pause, volume)} ([yshift=-2mm]tel.east);
+\end{tikzpicture}
+
+\vspace{3mm}
+\small
+\begin{enumerate}
+  \item \textbf{Appairage} : les deux appareils se découvrent et créent une clé.
+  \item \textbf{Piconet} : 1 maître, jusqu'à 7 esclaves actifs.
+  \item \textbf{Compression} : la musique est codée (SBC, AAC...) pour tenir dans le débit radio.
+  \item \textbf{Sauts de fréquence} : les deux changent de canal ensemble pour éviter les gêneurs.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Bluetooth classique : du son à l'antenne}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=6mm]
+  \node[bloc=num] (a) {Audio\\numérique};
+  \node[bloc=num, right=of a] (b) {Codec\\SBC};
+  \node[bloc=num, right=of b] (c) {Paquets\\+ CRC};
+  \node[bloc=num, right=of c] (d) {Blanchiment};
+  \node[bloc=num, right=of d] (e) {Filtre\\gaussien};
+  \node[bloc=rf, right=of e] (f) {Modulation\\GFSK (FM)};
+  \node[bloc=rf, right=of f] (g) {Ampli de\\puissance};
+  \foreach \x/\y in {a/b,b/c,c/d,d/e,e/f,f/g} {\draw[fil] (\x)--(\y);}
+  \node[etiq, below=1mm of d] {évite les longues\\suites de 0 ou 1};
+  \node[etiq, below=1mm of e] {adoucit les\\transitions};
+
+  \node[bloc=num, below=26mm of a] (h) {Haut-\\parleur};
+  \node[bloc=num] (i) at (b |- h) {Décodeur\\+ CNA audio};
+  \node[bloc=num] (j) at (c |- h) {Contrôle\\CRC};
+  \node[bloc=num] (k) at (d |- h) {Déblanchi-\\ment};
+  \node[bloc=num] (l) at (e |- h) {Démodulation\\FM + décision};
+  \node[bloc=rf] (m) at (f |- h) {Mélangeur,\\filtre, CAN};
+  \node[bloc=rf] (n) at (g |- h) {LNA\\(faible bruit)};
+  \foreach \x/\y in {n/m,m/l,l/k,k/j,j/i,i/h} {\draw[fil] (\x)--(\y);}
+
+  \node[bloc=rf, minimum height=7mm] (ol) at ([yshift=-17mm]f) {PLL à sauts};
+  \node[etiq, right=1mm of ol] {79 canaux de 1 MHz\\jusqu'à 1600 sauts/s};
+  \draw[fil] (ol)--(f);
+  \draw[fil] (ol)--(m);
+  \coordinate (atx) at ([xshift=7mm]g.east);
+  \coordinate (arx) at ([xshift=7mm]n.east);
+  \draw[thick, nuit] (g.east)--(atx)--++(0,5mm) coordinate (t)
+      (t)--++(-2.5mm,3.5mm)--++(5mm,0)--cycle;
+  \draw[fil] (arx)--(n.east);
+  \draw[thick, nuit] (arx)--++(0,5mm) coordinate (r)
+      (r)--++(-2.5mm,3.5mm)--++(5mm,0)--cycle;
+
+  \node[font=\scriptsize\bfseries, text=nuit, anchor=south west] at ([yshift=2mm]a.north west) {ÉMISSION (téléphone)};
+  \node[font=\scriptsize\bfseries, text=nuit, anchor=north west] at ([yshift=-2mm]h.south west) {RÉCEPTION (casque)};
+\end{tikzpicture}}
+
+\vspace{2mm}
+{\scriptsize \textcolor{num}{\rule{2mm}{2mm}} traitement numérique \qquad
+ \textcolor{rf}{\rule{2mm}{2mm}} partie analogique / RF}\\[1mm]
+{\scriptsize Schéma du mode de base (1 Mbit/s). En audio, le mode EDR (2 ou 3 Mbit/s) module les données en phase ($\pi/4$-DQPSK, 8DPSK).}
+\end{frame}
+
+\begin{frame}{Comparatif}
+\centering
+\renewcommand{\arraystretch}{1.35}\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{lccc}
+\hline
+ & \textbf{\textcolor{num}{Bluetooth classique}} & \textbf{\textcolor{num}{Bluetooth LE}} & \textbf{\textcolor{rf}{Zigbee}} \\
+\hline
+Bande & 2,4 GHz & 2,4 GHz & 2,4 GHz (et 868/915 MHz) \\
+Canaux (2,4 GHz) & 79 de 1 MHz & 40 de 2 MHz & 16 de 2 MHz, espacés de 5 \\
+Modulation & GFSK, DPSK & GFSK & O-QPSK \\
+Protection & sauts de fréquence & sauts de fréquence & étalement DSSS \\
+Débit brut & 1 à 3 Mbit/s & 1 ou 2 Mbit/s & 250 kbit/s \\
+Portée typique & 10 m & 10 à 50 m & 10 à 100 m \\
+Topologie & piconet (étoile) & étoile (maillage possible) & maillage, étoile, arbre \\
+Consommation & moyenne & très faible & très faible \\
+Usage type & audio & montre, capteurs & domotique \\
+\hline
+\end{tabular}
+
+\vspace{3mm}
+{\scriptsize Portées indicatives : elles dépendent de la puissance, de l'antenne et des murs.}
+\end{frame}
+
+\begin{frame}{Antennes et bilan de liaison (2,4 GHz)}
+\small
+\textbf{Antenne quart d'onde} : $\lambda = c/f \approx 12{,}3$ cm, donc $\lambda/4 \approx 3$ cm. Elle tient dans une ampoule ou un casque (fil, piste sur le circuit ou composant).
+
+\vspace{5mm}
+\centering
+\begin{tikzpicture}[n/.style={boite, font=\scriptsize, minimum width=23mm, minimum height=13mm}]
+  \node[n, boite couleur=rf]   (tx) at (0,0)    {Émetteur\\$P_e = 0$ dBm\\(1 mW)};
+  \node[n, boite couleur=nuit] (ge) at (2.9,0) {Antenne\\$G_e = 0$ dBi};
+  \node[n, boite couleur=nuit]  (tr) at (5.8,0)  {Trajet de 10 m\\$-60$ dB};
+  \node[n, boite couleur=nuit] (gr) at (8.7,0) {Antenne\\$G_r = 0$ dBi};
+  \node[n, boite couleur=rf]   (rx) at (11.6,0) {Récepteur\\$P_r = -60$ dBm};
+  \draw[fil] (tx)--(ge);
+  \draw[fil] (ge)--(tr);
+  \draw[fil] (tr)--(gr);
+  \draw[fil] (gr)--(rx);
+\end{tikzpicture}
+
+\vspace{4mm}
+$P_r = P_e + G_e + G_r - L \qquad$ avec en espace libre $\quad L = 20\log_{10}\!\left(\dfrac{4\pi d}{\lambda}\right)$
+
+\vspace{4mm}
+\raggedright
+\begin{itemize}
+  \item Sensibilité exigée par 802.15.4 : $-85$ dBm, donc \textbf{marge de 25 dB} à 10 m.
+  \item En intérieur, les murs et le corps humain grignotent cette marge.
+  \item \textbf{Radio logicielle} : avec une carte SDR (ADALM-Pluto par exemple), la partie numérique de la chaîne se programme au lieu d'être câblée.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Contrainte RF : partager la bande 2,4 GHz avec le Wi-Fi}
+\centering
+\begin{tikzpicture}[x=1.4mm, y=1cm]
+  \foreach \f/\n in {2412/1, 2437/6, 2462/11} {
+    \draw[thick, num, fill=num!12] (\f-2400-11,0) rectangle (\f-2400+11,2.0);
+    \node[font=\scriptsize, text=num] at (\f-2400,1.6) {Wi-Fi \n};
+  }
+  \foreach \k in {11,...,26} {
+    \pgfmathtruncatemacro{\x}{5+5*(\k-11)}
+    \ifnum\k=15 \def\c{rf}\else\ifnum\k=20 \def\c{rf}\else\ifnum\k>24 \def\c{rf}\else\def\c{nuit!35}\fi\fi\fi
+    \fill[\c] (\x-1,0) rectangle (\x+1,0.9);
+    \node[font=\tiny] at (\x,-0.25) {\k};
+  }
+  \draw[fil] (-2,0)--(88,0);
+  \node[font=\tiny, anchor=north] at (0,-0.45) {2400 MHz};
+  \node[font=\tiny, anchor=north] at (83.5,-0.45) {2483,5 MHz};
+  \node[font=\tiny, anchor=north] at (42,-0.45) {numéros des canaux Zigbee};
+\end{tikzpicture}
+
+\vspace{3mm}
+\begin{itemize}
+  \item Zigbee : choisir les canaux \textcolor{rf}{\textbf{15, 20, 25 ou 26}}, hors des Wi-Fi 1, 6 et 11.
+  \item Zigbee écoute avant d'émettre (CSMA/CA).
+  \item Bluetooth saute de canal et évite les canaux occupés (saut adaptatif).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{À retenir}
+\Large
+\begin{itemize}\setlength{\itemsep}{5mm}
+  \item \textbf{WPAN} : courte portée, faible consommation.
+  \item \textbf{Bluetooth} : du débit pour l'audio et les objets portés.
+  \item \textbf{Zigbee} : peu de débit, mais un maillage pour toute la maison.
+  \item Même chaîne de base : numérique, modulation, RF, antenne.
+\end{itemize}
+\vspace{8mm}
+\centering{\color{num}\bfseries Merci ! Des questions ?}
+\end{frame}
+
+\begin{frame}[noframenumbering]{Crédits photos}
+\scriptsize
+\begin{itemize}
+  \item Casque : www.digitalpush.net, CC BY 4.0
+  \item Lampe : Danielrosehill, CC BY 4.0
+  \item Détecteur : Geom, CC BY-SA 4.0
+  \item Prise : Gregory Varnum, CC BY-SA 4.0
+  \item Ceinture cardio : Sönke Kraft aka Arnulf zu Linden, CC BY-SA 3.0
+  \item Compteur : RobbieIanMorrison, CC BY 4.0
+  \item Module XBee : WillWare, CC BY-SA 3.0
+  \item iPhone : visuel produit, \textcopyright{} Apple
+  \item Logos : Bluetooth (Bluetooth SIG), Zigbee (Connectivity Standards Alliance)
+\end{itemize}
+Photos Wikimedia Commons recadrées.
+\end{frame}
+
+\end{document}
